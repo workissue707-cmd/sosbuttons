@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guardian SOS | Emergency System</title>
+    
+    <style>
+        :root {
+            --emergency-red: #ff3e3e;
+            --neon-glow: #ff0000;
+            --glass: rgba(255, 255, 255, 0.1);
+            --bg: #0a0a0c;
+        }
+
+        * { box-sizing: border-box; transition: all 0.3s ease; }
+
+        body {
+            background-color: var(--bg);
+            background-image: radial-gradient(circle at center, #1a0505 0%, #0a0a0c 100%);
+            color: white;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 450px;
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Header UI */
+        .header {
+            text-align: center;
+            margin-top: 10px;
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            margin: 0;
+            background: linear-gradient(to bottom, #fff, #888);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -1px;
+        }
+
+        .status-pill {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            background: var(--glass);
+            border: 1px solid rgba(255,255,255,0.1);
+            margin-top: 10px;
+        }
+
+        /* SOS Button Design */
+        .sos-wrapper {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            padding: 40px 0;
+        }
+
+        #sos-btn {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            border: none;
+            background: radial-gradient(circle, #ff0000, #990000);
+            color: white;
+            font-size: 3rem;
+            font-weight: 900;
+            cursor: pointer;
+            position: relative;
+            z-index: 2;
+            box-shadow: 0 0 50px rgba(255, 0, 0, 0.4);
+        }
+
+        .pulse-ring {
+            position: absolute;
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background: var(--emergency-red);
+            animation: ripple 2s infinite;
+            z-index: 1;
+        }
+
+        @keyframes ripple {
+            0% { transform: scale(1); opacity: 0.8; }
+            100% { transform: scale(1.8); opacity: 0; }
+        }
+
+        /* Contact Management Section */
+        .card {
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 20px;
+        }
+
+        .card h3 { margin-top: 0; font-size: 1.1rem; color: #ff9a9a; }
+
+        .contact-input-group {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        input, select {
+            background: rgba(0,0,0,0.3);
+            border: 1px solid #444;
+            color: white;
+            padding: 12px;
+            border-radius: 10px;
+            width: 100%;
+        }
+
+        .add-btn {
+            background: #fff;
+            color: #000;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .contact-list {
+            list-style: none;
+            padding: 0;
+            max-height: 120px;
+            overflow-y: auto;
+        }
+
+        .contact-item {
+            display: flex;
+            justify-content: space-between;
+            background: rgba(255,255,255,0.05);
+            padding: 8px 12px;
+            border-radius: 8px;
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+        }
+
+        .delete-contact { color: #ff3e3e; cursor: pointer; font-weight: bold; }
+
+        /* Controls */
+        .control-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .btn-action {
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.2);
+            background: var(--glass);
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-action.active { background: #ff9900; color: black; }
+
+        #broadcast-btn {
+            background: #25d366;
+            color: white;
+            border: none;
+            width: 100%;
+            padding: 18px;
+            border-radius: 15px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            display: none; /* Shown after SOS */
+            margin-top: 10px;
+            animation: slideUp 0.5s ease;
+        }
+
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header">
+        <h1>GUARDIAN</h1>
+        <div id="status-bar" class="status-pill">📡 Checking GPS...</div>
+    </div>
+
+    <div class="card">
+        <h3>Emergency Setup</h3>
+        <select id="situation">
+            <option value="Personal Safety/Threat">⚠️ Physical Threat</option>
+            <option value="Medical Emergency">🚑 Medical Emergency</option>
+            <option value="Accident/Crash">💥 Accident / Crash</option>
+            <option value="Fire Emergency">🔥 Fire Emergency</option>
+        </select>
+        
+        <p style="font-size: 0.8rem; color: #aaa; margin: 15px 0 5px 0;">Trusted Contacts:</p>
+        <div class="contact-input-group">
+            <input type="tel" id="new-contact" placeholder="Enter Phone Number">
+            <button class="add-btn" onclick="addContact()">ADD</button>
+        </div>
+        <div class="contact-list" id="contact-list">
+            <!-- Contacts appear here -->
+        </div>
+    </div>
+
+    <div class="sos-wrapper">
+        <div class="pulse-ring"></div>
+        <button id="sos-btn">SOS</button>
+    </div>
+
+    <div class="control-grid">
+        <button id="alarm-toggle" class="btn-action">🔊 Audio Alert</button>
+        <button id="pwa-install" class="btn-action" style="background: #007bff; border: none;">⬇️ Offline App</button>
+    </div>
+
+    <div id="location-card" class="card" style="display: none;">
+        <h3 id="loc-status">Location Secured</h3>
+        <p id="coords" style="font-family: monospace; font-size: 1rem; margin: 0;"></p>
+        <button id="broadcast-btn">📤 SEND TO CONTACTS</button>
+    </div>
+</div>
+
+<script>
+    // --- State & Storage ---
+    let contacts = JSON.parse(localStorage.getItem('emergency_contacts')) || [];
+    let isAlarmActive = false;
+    let audioCtx = null;
+    let alarmInterval = null;
+    let lastKnownPos = null;
+
+    // --- Initialize ---
+    window.onload = () => {
+        renderContacts();
+        startGpsTracking();
+    };
+
+    // --- Contact Management ---
+    function renderContacts() {
+        const container = document.getElementById('contact-list');
+        container.innerHTML = contacts.map((c, i) => `
+            <div class="contact-item">
+                <span>${c}</span>
+                <span class="delete-contact" onclick="removeContact(${i})">✕</span>
+            </div>
+        `).join('');
+        localStorage.setItem('emergency_contacts', JSON.stringify(contacts));
+    }
+
+    function addContact() {
+        const input = document.getElementById('new-contact');
+        if(input.value.length > 5) {
+            contacts.push(input.value);
+            input.value = '';
+            renderContacts();
+        }
+    }
+
+    function removeContact(index) {
+        contacts.splice(index, 1);
+        renderContacts();
+    }
+
+    // --- Reliable Offline Location ---
+    function startGpsTracking() {
+        const status = document.getElementById('status-bar');
+        if ("geolocation" in navigator) {
+            // watchPosition is better for "constantly updated" offline use
+            navigator.geolocation.watchPosition(
+                (pos) => {
+                    lastKnownPos = pos;
+                    status.innerHTML = "🛰️ GPS Active (High Accuracy)";
+                    status.style.color = "#00ff00";
+                },
+                (err) => {
+                    status.innerHTML = "❌ GPS Error: " + err.message;
+                    status.style.color = "#ff3e3e";
+                },
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+            );
+        }
+    }
+
+    // --- Beep Sound (Offline Web Audio) ---
+    function beep() {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(1000, audioCtx.currentTime);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.4);
+    }
+
+    document.getElementById('alarm-toggle').onclick = function() {
+        isAlarmActive = !isAlarmActive;
+        this.classList.toggle('active');
+        if(isAlarmActive) {
+            alarmInterval = setInterval(beep, 800);
+            this.innerText = "🔇 Stop Alarm";
+        } else {
+            clearInterval(alarmInterval);
+            this.innerText = "🔊 Audio Alert";
+        }
+    };
+
+    // --- SOS MAIN ACTION ---
+    document.getElementById('sos-btn').onclick = function() {
+        // 1. Trigger Alarm
+        if(!isAlarmActive) document.getElementById('alarm-toggle').click();
+
+        // 2. Capture Situation
+        const situation = document.getElementById('situation').value;
+        
+        // 3. Display Location & Show Broadcast
+        document.getElementById('location-card').style.display = 'block';
+        if(lastKnownPos) {
+            const { latitude, longitude } = lastKnownPos.coords;
+            document.getElementById('coords').innerText = `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+            document.getElementById('broadcast-btn').style.display = 'block';
+            
+            // Set up the message
+            const message = `SOS! EMERGENCY: ${situation}. My location: https://www.google.com/maps?q=${latitude},${longitude}`;
+            
+            document.getElementById('broadcast-btn').onclick = () => {
+                if (navigator.share) {
+                    navigator.share({
+                        title: 'EMERGENCY SOS',
+                        text: message
+                    });
+                } else {
+                    // Fallback to direct SMS if Share API fails
+                    const numbers = contacts.join(',');
+                    window.location.href = `sms:${numbers}?body=${encodeURIComponent(message)}`;
+                }
+            };
+        } else {
+            document.getElementById('coords').innerText = "Acquiring satellites...";
+        }
+    };
+
+    // --- PWA Offline Engine ---
+    document.getElementById('pwa-install').onclick = () => {
+        const swCode = `
+            const CACHE = 'guardian-v2';
+            self.addEventListener('install', e => {
+                e.waitUntil(caches.open(CACHE).then(c => c.add(location.href)));
+            });
+            self.addEventListener('fetch', e => {
+                e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
+            });
+        `;
+        const blob = new Blob([swCode], { type: 'application/javascript' });
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register(URL.createObjectURL(blob)).then(() => {
+                alert("Guardian is now ready for 100% Offline use!");
+            });
+        }
+    };
+</script>
+
+</body>
+</html>
